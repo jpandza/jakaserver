@@ -1,0 +1,56 @@
+services:
+  pihole:
+    image: pihole/pihole:latest
+    container_name: pihole
+    network_mode: host  # simplest for DNS; avoids port mapping headaches
+    environment:
+      TZ: ${TZ}
+      FTLCONF_webserver_api_password: ${PIHOLE_WEBPASSWORD}   # was WEBPASSWORD
+      FTLCONF_misc_etc_dnsmasq_d: 'true'                      # needed so /etc/dnsmasq.d volume is actually used in v6
+    volumes:
+      - ${CONFIG_DIR}pihole/etc-pihole:/etc/pihole
+      - ${CONFIG_DIR}pihole/etc-dnsmasq.d:/etc/dnsmasq.d
+    restart: unless-stopped
+
+  syncthing:
+    image: syncthing/syncthing:latest
+    container_name: syncthing
+    ports:
+      - 8384:8384
+      - 22000:22000/tcp
+      - 22000:22000/udp
+      - 21027:21027/udp
+    volumes:
+      - ${CONFIG_DIR}syncthing/config:/var/syncthing/config
+      - ${FILES_DIR}:/var/syncthing/files
+    restart: unless-stopped
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    container_name: jellyfin
+    ports:
+      - 8096:8096
+    volumes:
+      - ${CONFIG_DIR}jellyfin/config:/config
+      - ${CONFIG_DIR}jellyfin/cache:/cache
+      - ${STORAGE_DIR}:/media
+      - ${ONDEMAND_DIR}:/On-demand
+    restart: unless-stopped
+
+  samba:
+    image: dperson/samba
+    container_name: samba
+    ports:
+      - 139:139
+      - 445:445
+    volumes:
+      - ${STORAGE_DIR}:/storage
+      - ${FILES_DIR}:/serverSSD
+    environment:
+      TZ: ${TZ}
+    command: '-u "${SAMBA_USER};${SAMBA_PASSWORD}" -s "Storage;/storage;yes;no;no;${SAMBA_USER}" -s "serverSSD;/serverSSD;yes;no;no;${SAMBA_USER}"'
+    restart: unless-stopped
