@@ -48,9 +48,10 @@ services:
       - 139:139
       - 445:445
     volumes:
-      - ${STORAGE_DIR}:/storage
+      - /mnt:/mnt:rslave
       - ${FILES_DIR}:/serverSSD
     environment:
-      TZ: ${TZ}
-    command: '-u "${SAMBA_USER};${SAMBA_PASSWORD}" -s "Storage;/storage;yes;no;no;${SAMBA_USER}" -s "serverSSD;/serverSSD;yes;no;no;${SAMBA_USER}"'
+      TZ: 'America/New_York'
+    command: '-u "${SAMBA_USER};${SAMBA_PASSWORD}" -s "mnt;/mnt;yes;no;no;${SAMBA_USER}" -s "serverSSD;/serverSSD;yes;no;no;${SAMBA_USER}"'
     restart: unless-stopped
+
